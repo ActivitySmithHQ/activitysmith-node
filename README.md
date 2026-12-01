@@ -504,15 +504,20 @@ Choose from these colors for the Live Activity accent, including progress bars a
 
 Live Activities can include an action button.
 
-- `open_url`: Open a web page or run an iOS Shortcut
+- `open_url`: Open a web page, run an iOS Shortcut, or open an app
 - `webhook`: Trigger a backend GET/POST workflow
 
 #### Open URL action
 
-Open a web page or run an iOS Shortcut when someone taps the button. Supported links:
+Open a web page, run an iOS Shortcut, or open an app when someone taps the button. Supported links:
 
 - **HTTP/HTTPS:** Web pages, e.g. `https://example.com`
 - **Shortcuts:** Run Jarvis with `shortcuts://run-shortcut?name=Jarvis` <!-- full-width -->
+- **App deep links:** Installed apps or specific content within them
+  - **Spotify:** A track, e.g. `spotify:track:6rqhFgbbKwnb9MLmUQDhG6`
+  - **Termius:** `termius://` to open the app
+  - **Claude:** `claude://code` to open the Code tab
+  - **ChatGPT:** `chatgpt://` to open the app <!-- Verify ChatGPT URL scheme on iOS before publishing -->
 
 ```ts
 await activitysmith.liveActivities.stream("prod-web-1", {
@@ -550,6 +555,27 @@ await activitysmith.liveActivities.stream("prod-web-1", {
     title: "Chat with Jarvis",
     type: "open_url",
     url: "shortcuts://run-shortcut?name=Jarvis",
+  },
+});
+```
+
+#### End after the tap
+
+Set `dismiss_after_action` on an `open_url` button to end the Live Activity when someone taps it. The button opens its link, then the Live Activity ends.
+
+```ts
+await activitysmith.liveActivities.stream("agent-review", {
+  content_state: {
+    title: "Review Ready",
+    message: "Claude finished the checkout refactor.",
+    type: "alert",
+    color: "green",
+  },
+  action: {
+    title: "Open Claude",
+    type: "open_url",
+    url: "claude://code",
+    dismiss_after_action: true,
   },
 });
 ```
