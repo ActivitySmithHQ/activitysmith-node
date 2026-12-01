@@ -8,6 +8,32 @@ describe("resource wrappers", () => {
     vi.restoreAllMocks();
   });
 
+  it("sends Live Activity app URLs and dismiss_after_action in the request body", async () => {
+    const ActivitySmith = require("../dist/src/index.js");
+    let body;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      body = JSON.parse(init.body);
+      return new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    const client = new ActivitySmith({ apiKey: "test" });
+    const action = {
+      title: "Open Claude",
+      type: "open_url",
+      url: "claude://code",
+      dismiss_after_action: true,
+    };
+    await client.liveActivities.stream("agent-review", {
+      content_state: { title: "Review Ready", type: "alert", message: "Done." },
+      action,
+    });
+
+    expect(body.action).toEqual(action);
+  });
+
   it("wraps push payload for notifications.send", async () => {
     const ActivitySmith = require("../dist/src/index.js");
     const generated = require("../dist/generated/index.js");

@@ -1,3 +1,7 @@
+## 1.17.0
+
+Live Activity `open_url` buttons can now open installed apps through their URL scheme, such as `spotify://` or `claude://code`. Set `dismiss_after_action: true` on an `open_url` button to end the Live Activity when someone taps it.
+
 ## 1.16.0
 
 Adds sounds for Push Notifications and Live Activities. Set `sound` to one of the 30 sounds bundled with the ActivitySmith app, such as `coin` or `glitch`, to `default` for the sound picked in the app, or to `none` for no sound.

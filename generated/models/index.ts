@@ -1086,11 +1086,17 @@ export interface LiveActivityAction {
      */
     type: LiveActivityActionType;
     /**
-     * Action URL. For open_url, use an HTTP or HTTPS URL or a shortcuts://run-shortcut?name=... URL that runs a specific iPhone Shortcut. For webhook, use an HTTPS URL called by the ActivitySmith backend.
+     * Action URL. For open_url, use an HTTP or HTTPS URL, a shortcuts://run-shortcut?name=... URL that runs a specific iPhone Shortcut, or an installed app's custom URL scheme, such as spotify:// or spotify:track:123. Custom app schemes need the target app installed and have no web fallback. Unsafe schemes and ActivitySmith's own scheme are blocked. For webhook, use an HTTPS URL called by the ActivitySmith backend.
      * @type {string}
      * @memberof LiveActivityAction
      */
     url: string;
+    /**
+     * Ends the Live Activity after the button opens its URL. Used only when type=open_url. Defaults to false.
+     * @type {boolean}
+     * @memberof LiveActivityAction
+     */
+    dismiss_after_action?: boolean;
     /**
      * Webhook HTTP method. Used only when type=webhook.
      * @type {LiveActivityWebhookMethod}
@@ -1209,7 +1215,7 @@ export interface LiveActivityEndRequest {
      */
     action?: LiveActivityAction;
     /**
-     * Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url, shortcuts://, and webhook shapes as action.
+     * Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url and webhook shapes as action, including app URL schemes and dismiss_after_action.
      * @type {LiveActivityAction}
      * @memberof LiveActivityEndRequest
      */
@@ -1362,7 +1368,7 @@ export interface LiveActivityStartRequest {
      */
     action?: LiveActivityAction;
     /**
-     * Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url, shortcuts://, and webhook shapes as action.
+     * Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url and webhook shapes as action, including app URL schemes and dismiss_after_action.
      * @type {LiveActivityAction}
      * @memberof LiveActivityStartRequest
      */
@@ -1490,7 +1496,7 @@ export interface LiveActivityStreamDeleteRequest {
      */
     action?: LiveActivityAction;
     /**
-     * Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url, shortcuts://, and webhook shapes as action.
+     * Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url and webhook shapes as action, including app URL schemes and dismiss_after_action.
      * @type {LiveActivityAction}
      * @memberof LiveActivityStreamDeleteRequest
      */
@@ -1745,7 +1751,7 @@ export interface LiveActivityStreamRequest {
      */
     action?: LiveActivityAction;
     /**
-     * Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url, shortcuts://, and webhook shapes as action.
+     * Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url and webhook shapes as action, including app URL schemes and dismiss_after_action.
      * @type {LiveActivityAction}
      * @memberof LiveActivityStreamRequest
      */
@@ -1818,7 +1824,7 @@ export interface LiveActivityUpdateRequest {
      */
     action?: LiveActivityAction;
     /**
-     * Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url, shortcuts://, and webhook shapes as action.
+     * Optional secondary action button. Supported for alert, progress, segmented_progress, and value Live Activities. Uses the same open_url and webhook shapes as action, including app URL schemes and dismiss_after_action.
      * @type {LiveActivityAction}
      * @memberof LiveActivityUpdateRequest
      */
