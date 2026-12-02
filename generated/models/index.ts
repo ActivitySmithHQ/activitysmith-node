@@ -2332,7 +2332,7 @@ export interface PushNotificationReplaceRequest {
      */
     title: string;
     /**
-     * 
+     * Optional message body. Apple limits a notification to 4 KB, so a longer message is shortened on the device. Notification history keeps the full text.
      * @type {string}
      * @memberof PushNotificationReplaceRequest
      */
@@ -2368,7 +2368,7 @@ export interface PushNotificationReplaceRequest {
      */
     actions?: Array<PushNotificationAction>;
     /**
-     * 
+     * Optional custom JSON delivered with the notification. It counts toward Apple's 4 KB limit. Use `metadata` for details that only need to appear in the app.
      * @type {object}
      * @memberof PushNotificationReplaceRequest
      */
@@ -2455,7 +2455,7 @@ export interface PushNotificationRequest {
      */
     title: string;
     /**
-     * 
+     * Optional message body. Apple limits a notification to 4 KB, so a longer message is shortened on the device. Notification history keeps the full text.
      * @type {string}
      * @memberof PushNotificationRequest
      */
@@ -2497,7 +2497,7 @@ export interface PushNotificationRequest {
      */
     actions?: Array<PushNotificationAction>;
     /**
-     * 
+     * Optional custom JSON delivered with the notification. It counts toward Apple's 4 KB limit. Use `metadata` for details that only need to appear in the app.
      * @type {object}
      * @memberof PushNotificationRequest
      */
