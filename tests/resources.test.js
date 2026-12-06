@@ -1293,3 +1293,28 @@ describe("Timer window serialization", () => {
     });
   }
 });
+
+
+describe("Relevance score serialization", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  for (const method of ["start", "update", "stream"]) {
+    for (const relevance_score of [undefined, 0, 80]) {
+      it(`${method} serializes relevance_score ${JSON.stringify(relevance_score)}`, async () => {
+        const ActivitySmith = require("../dist/src/index.js");
+        let body;
+        vi.stubGlobal("fetch", async (_url, init) => {
+          body = JSON.parse(init.body);
+          return new Response(JSON.stringify({success: true}), {status: 200, headers: {"Content-Type": "application/json"}});
+        });
+        const client = new ActivitySmith({apiKey: "test"});
+        const request = {content_state: {title: "Deploy", type: "progress", percentage: 50}, relevance_score};
+        if (method === "update") request.activity_id = "activity-1";
+        if (method === "stream") await client.liveActivities.stream("job", request);
+        else await client.liveActivities[method](request);
+        expect(Object.hasOwn(body, "relevance_score")).toBe(relevance_score !== undefined);
+        expect(body.relevance_score).toBe(relevance_score);
+      });
+    }
+  }
+});
