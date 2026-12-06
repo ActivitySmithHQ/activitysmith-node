@@ -1397,6 +1397,12 @@ export interface LiveActivityStartRequest {
      * @memberof LiveActivityStartRequest
      */
     sound?: string;
+    /**
+     * Optional order when several Live Activities run at once, from 0 to 100. iOS shows the Live Activity with the highest score in the Dynamic Island and first on the Lock Screen. It changes only the order, never delivery. Omit it to use the iOS default order. Later updates keep this score unless they send a new one.
+     * @type {number}
+     * @memberof LiveActivityStartRequest
+     */
+    relevance_score?: number;
 }
 /**
  * Returned after a Live Activity starts. Save activity_id and use it for all later updates and for the final end call.
@@ -1786,6 +1792,12 @@ export interface LiveActivityStreamRequest {
      * @memberof LiveActivityStreamRequest
      */
     sound?: string;
+    /**
+     * Optional order when several Live Activities run at once, from 0 to 100. iOS shows the Live Activity with the highest score in the Dynamic Island and first on the Lock Screen. It changes only the order, never delivery. Omit it to keep the stream's current score; a stream without one uses the iOS default order. The score carries over when the stream starts a new Live Activity.
+     * @type {number}
+     * @memberof LiveActivityStreamRequest
+     */
+    relevance_score?: number;
 }
 /**
  * Update an existing Live Activity by activity_id.
@@ -1835,6 +1847,12 @@ export interface LiveActivityUpdateRequest {
      * @memberof LiveActivityUpdateRequest
      */
     sound?: string;
+    /**
+     * Optional new order for this Live Activity, from 0 to 100. Higher scores show first in the Dynamic Island and on the Lock Screen. Omit it to keep the current score.
+     * @type {number}
+     * @memberof LiveActivityUpdateRequest
+     */
+    relevance_score?: number;
 }
 /**
  * Returned after a Live Activity update is sent or queued.
@@ -2332,7 +2350,7 @@ export interface PushNotificationReplaceRequest {
      */
     title: string;
     /**
-     * 
+     * Optional message body. Apple limits a notification to 4 KB, so a longer message is shortened on the device. Notification history keeps up to 16 KB.
      * @type {string}
      * @memberof PushNotificationReplaceRequest
      */
@@ -2368,7 +2386,7 @@ export interface PushNotificationReplaceRequest {
      */
     actions?: Array<PushNotificationAction>;
     /**
-     * 
+     * Optional custom JSON delivered with the notification. It counts toward Apple's 4 KB limit. Use `metadata` for details that only need to appear in the app.
      * @type {object}
      * @memberof PushNotificationReplaceRequest
      */
@@ -2455,7 +2473,7 @@ export interface PushNotificationRequest {
      */
     title: string;
     /**
-     * 
+     * Optional message body. Apple limits a notification to 4 KB, so a longer message is shortened on the device. Notification history keeps up to 16 KB.
      * @type {string}
      * @memberof PushNotificationRequest
      */
@@ -2497,7 +2515,7 @@ export interface PushNotificationRequest {
      */
     actions?: Array<PushNotificationAction>;
     /**
-     * 
+     * Optional custom JSON delivered with the notification. It counts toward Apple's 4 KB limit. Use `metadata` for details that only need to appear in the app.
      * @type {object}
      * @memberof PushNotificationRequest
      */
