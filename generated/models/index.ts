@@ -580,7 +580,7 @@ export interface ContentStateEnd {
      */
     step_color?: ContentStateEndStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof ContentStateEnd
      */
@@ -780,7 +780,7 @@ export interface ContentStateStart {
      */
     step_color?: ContentStateStartStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof ContentStateStart
      */
@@ -974,7 +974,7 @@ export interface ContentStateUpdate {
      */
     step_color?: ContentStateUpdateStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof ContentStateUpdate
      */
@@ -2201,7 +2201,7 @@ export interface NoRecipientsError {
      */
     error: string;
     /**
-     * Machine-readable reason. no_paired_devices: the account has no active paired iOS devices; pair an iPhone with the ActivitySmith app. no_recipients_found: devices are paired, but none matched the targeted channels. Treat unknown values as a generic no-delivery error.
+     * Machine-readable reason. no_paired_devices: the account has no active paired iOS devices; pair an iPhone with the ActivitySmith app. no_recipients_found: devices are paired, but none matched the targeted channels. live_activity_token_missing: Live Activity requests only; a device is paired, but it can't start Live Activities until the ActivitySmith app is opened on it. Treat unknown values as a generic no-delivery error.
      * @type {string}
      * @memberof NoRecipientsError
      */
@@ -2773,7 +2773,7 @@ export interface StreamContentState {
      */
     step_color?: StreamContentStateStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof StreamContentState
      */
