@@ -580,7 +580,7 @@ export interface ContentStateEnd {
      */
     step_color?: ContentStateEndStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof ContentStateEnd
      */
@@ -780,7 +780,7 @@ export interface ContentStateStart {
      */
     step_color?: ContentStateStartStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof ContentStateStart
      */
@@ -974,7 +974,7 @@ export interface ContentStateUpdate {
      */
     step_color?: ContentStateUpdateStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof ContentStateUpdate
      */
@@ -2773,7 +2773,7 @@ export interface StreamContentState {
      */
     step_color?: StreamContentStateStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof StreamContentState
      */
