@@ -606,46 +606,43 @@ await activitysmith.liveActivities.stream("search-reindex", {
 
 #### Secondary action
 
-![Alert Live Activity with primary and secondary action buttons](https://cdn.activitysmith.com/features/live-activity-secondary-action.png)
+![Segmented Progress Live Activity with View Logs and Rollback buttons](https://cdn.activitysmith.com/features/live-activity-guide/secondary-action.png)
 
 Use `secondary_action` when you want a second button beside the primary `action`.
 
 The secondary action button is supported for `value`, `alert`, `segmented_progress`, and `progress` Live Activities. Both buttons use the same `open_url`, `webhook`, and Apple Shortcut payload shapes.
 
 ```ts
-await activitysmith.liveActivities.stream("agent-approval", {
+await activitysmith.liveActivities.stream("deploy-payments-api", {
   content_state: {
-    title: "Approval Needed",
-    message: "Should I send the follow-up email to Brightlane?",
-    type: "alert",
-    color: "green",
+    title: "Deploying payments-api",
+    subtitle: "Running database migrations",
+    type: "segmented_progress",
+    number_of_steps: 5,
+    current_step: 3,
+    color: "blue",
     icon: {
-      symbol: "sparkles",
-      color: "green",
+      symbol: "shippingbox",
+      color: "purple",
     },
     badge: {
-      title: "Agent",
+      title: "Prod",
       color: "green",
     },
   },
   action: {
-    title: "Send",
-    type: "webhook",
-    url: "https://agent.example.com/live-activity/approve",
-    method: "POST",
-    body: {
-      approval_id: "approval_01JY3J7Q9S0P8M1V5PZK7DR4M2",
-      decision: "send",
-    },
+    title: "View Logs",
+    type: "open_url",
+    url: "https://ci.example.com/deploys/482",
   },
   secondary_action: {
-    title: "Deny",
+    title: "Rollback",
     type: "webhook",
-    url: "https://agent.example.com/live-activity/deny",
+    url: "https://deploy.example.com/hooks/rollback",
     method: "POST",
     body: {
-      approval_id: "approval_01JY3J7Q9S0P8M1V5PZK7DR4M2",
-      decision: "deny",
+      service: "payments-api",
+      deploy_id: "482",
     },
   },
 });
