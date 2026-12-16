@@ -60,7 +60,7 @@ await activitysmith.notifications.send({
 await activitysmith.notifications.send({
   title: "Homepage ready",
   message: "Your agent finished the redesign.",
-  media: "https://cdn.example.com/output/homepage-v2.png",
+  media: "https://cdn.example.com/homepage-v2.png",
 });
 ```
 
