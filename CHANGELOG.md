@@ -1,3 +1,7 @@
+## 1.19.0
+
+Adds scheduling. Pass `send_at` or `send_in_seconds` to `notifications.send`, `liveActivities.stream`, or `liveActivities.endStream` to send it later, up to 30 days ahead. Use `scheduled.list`, `scheduled.get`, and `scheduled.cancel` to check on a scheduled send or cancel it before it goes out.
+
 ## 1.18.0
 
 Adds `relevance_score` to Live Activity start, update, and stream requests, so the Live Activity with the highest score shows first in the Dynamic Island and on the Lock Screen.
