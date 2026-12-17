@@ -6,9 +6,18 @@ import {
   MetricsApi,
   PushInterruptionLevel,
   PushNotificationsApi,
+  SchedulingApi,
+} from "../generated/index";
+import type {
+  LiveActivityStreamDeleteResponse,
+  LiveActivityStreamPutResponse,
+  ListScheduledSendsKindEnum,
+  ListScheduledSendsStatusEnum,
+  PushNotificationResponse,
+  ScheduledSendAcceptedResponse,
 } from "../generated/index";
 
-const SDK_VERSION = "1.18.0";
+const SDK_VERSION = "1.19.0";
 const SDK_HEADER_NAME = "X-ActivitySmith-SDK";
 const DEFAULT_SDK_NAME = "node";
 const SDK_HEADER_VALUE = `${DEFAULT_SDK_NAME}-v${SDK_VERSION}`;
@@ -53,7 +62,28 @@ type DeviceListParameters = NonNullable<Parameters<DevicesApi["listAccountDevice
 type DeviceListInitOverrides = Parameters<DevicesApi["listAccountDevices"]>[1];
 type AppIconBadgeInitOverrides = Parameters<AppIconBadgesApi["updateAppIconBadgeCount"]>[1];
 type ChannelTargetInput = { channels?: string[] };
-type PushSendRequest = PushRequestBody & { channels?: string[] };
+type PushSendRequest = Omit<PushRequestBody, "send_at"> & { channels?: string[]; send_at?: string | Date };
+
+/** Send later instead of now: `send_at` (a time with a time zone, or a Date) or `send_in_seconds`, not both. */
+export type ScheduleTiming =
+  | { send_at: string | Date; send_in_seconds?: undefined }
+  | { send_in_seconds: number; send_at?: undefined };
+type Scheduled<T> = Omit<T, "send_at" | "send_in_seconds"> & ScheduleTiming;
+type ScheduledInitOverrides = Parameters<SchedulingApi["listScheduledSends"]>[1];
+type ScheduledListParameters = NonNullable<Parameters<SchedulingApi["listScheduledSends"]>[0]>;
+
+export type ScheduledListOptions = {
+  /** Only scheduled sends with this status. Use "scheduled" for what is still waiting. */
+  status?: ListScheduledSendsStatusEnum | `${ListScheduledSendsStatusEnum}`;
+  /** Only this kind of scheduled send. */
+  kind?: ListScheduledSendsKindEnum | `${ListScheduledSendsKindEnum}`;
+  /** Only updates for this Live Activity stream. */
+  streamKey?: string;
+  /** Maximum number to return, 1 to 100. */
+  limit?: number;
+  /** Number to skip, for paging. Use meta.next_offset from the previous page. */
+  offset?: number;
+};
 
 export type BadgeCountOptions = {
   channels?: string[];
@@ -123,12 +153,14 @@ type LiveUpdateSendRequest = Omit<UpdateRequestBody, "content_state"> & {
 type LiveEndSendRequest = Omit<EndRequestBody, "content_state"> & {
   content_state: LiveActivityContentState;
 };
-type LiveStreamSendRequest = Omit<StreamRequestBody, "content_state"> & {
+type LiveStreamSendRequest = Omit<StreamRequestBody, "content_state" | "send_at"> & {
   content_state: LiveActivityContentState;
   channels?: string[];
+  send_at?: string | Date;
 };
-type LiveStreamDeleteSendRequest = Omit<StreamDeleteRequestBody, "content_state"> & {
+type LiveStreamDeleteSendRequest = Omit<StreamDeleteRequestBody, "content_state" | "send_at"> & {
   content_state?: LiveActivityContentState;
+  send_at?: string | Date;
 };
 
 function withTargetChannels<T extends object>(
@@ -216,6 +248,22 @@ function assertValidPushRequest(request: { media?: unknown; actions?: unknown; i
   }
 }
 
+function withScheduleTiming<T extends { send_at?: string | Date; send_in_seconds?: number }>(
+  request: T,
+): Omit<T, "send_at"> & { send_at?: string } {
+  const { send_at: sendAt, send_in_seconds: sendInSeconds } = request;
+  if (sendAt !== undefined && sendInSeconds !== undefined) {
+    throw new Error("ActivitySmith: send either send_at or send_in_seconds, not both");
+  }
+  if (!(sendAt instanceof Date)) {
+    return request as Omit<T, "send_at"> & { send_at?: string };
+  }
+  if (Number.isNaN(sendAt.getTime())) {
+    throw new Error("ActivitySmith: send_at is not a valid date");
+  }
+  return { ...request, send_at: sendAt.toISOString() };
+}
+
 function toMetricUpdateRequest(
   valueOrRequest: MetricValue | MetricUpdateRequestBody,
   options?: MetricUpdateOptions,
@@ -244,14 +292,24 @@ export class NotificationsResource {
     this.api = api;
   }
 
-  send(request: PushSendRequest, initOverrides?: SendInitOverrides) {
-    const normalized = withTargetChannels(request);
+  /**
+   * Sends a Push Notification. With send_at or send_in_seconds it is scheduled instead:
+   * the result is the scheduled send, with its schedule_id, and nothing is sent yet.
+   */
+  send(request: Scheduled<PushSendRequest>, initOverrides?: SendInitOverrides): Promise<ScheduledSendAcceptedResponse>;
+  send(request: PushSendRequest, initOverrides?: SendInitOverrides): Promise<PushNotificationResponse>;
+  send(
+    request: PushSendRequest,
+    initOverrides?: SendInitOverrides,
+  ): Promise<PushNotificationResponse | ScheduledSendAcceptedResponse> {
+    const normalized = withScheduleTiming(withTargetChannels(request)) as PushRequestBody;
     assertValidPushRequest(normalized);
 
+    // A scheduled request returns 202 with the scheduled send; the generated client passes its JSON through.
     return this.api.sendPushNotification(
       { pushNotificationRequest: normalized },
       initOverrides,
-    );
+    ) as Promise<PushNotificationResponse | ScheduledSendAcceptedResponse>;
   }
 
   /**
@@ -335,31 +393,63 @@ export class LiveActivitiesResource {
     );
   }
 
-  stream(streamKey: string, request: LiveStreamSendRequest, initOverrides?: LiveInitOverrides) {
+  /**
+   * Starts or updates the Live Activity for this stream. With send_at or send_in_seconds the update
+   * is scheduled instead: the result is the scheduled send, with its schedule_id.
+   */
+  stream(
+    streamKey: string,
+    request: Scheduled<LiveStreamSendRequest>,
+    initOverrides?: LiveInitOverrides,
+  ): Promise<ScheduledSendAcceptedResponse>;
+  stream(
+    streamKey: string,
+    request: LiveStreamSendRequest,
+    initOverrides?: LiveInitOverrides,
+  ): Promise<LiveActivityStreamPutResponse>;
+  stream(
+    streamKey: string,
+    request: LiveStreamSendRequest,
+    initOverrides?: LiveInitOverrides,
+  ): Promise<LiveActivityStreamPutResponse | ScheduledSendAcceptedResponse> {
     return this.api.reconcileLiveActivityStream(
       {
         streamKey,
-        liveActivityStreamRequest: withTargetChannels<LiveStreamSendRequest>(
-          request,
+        liveActivityStreamRequest: withScheduleTiming(
+          withTargetChannels<LiveStreamSendRequest>(request),
         ) as StreamRequestBody,
       },
       initOverrides,
-    );
+    ) as Promise<LiveActivityStreamPutResponse | ScheduledSendAcceptedResponse>;
   }
 
+  /**
+   * Ends the Live Activity for this stream. With send_at or send_in_seconds the end is scheduled
+   * instead: the result is the scheduled send, with its schedule_id.
+   */
+  endStream(
+    streamKey: string,
+    request: Scheduled<LiveStreamDeleteSendRequest>,
+    initOverrides?: LiveInitOverrides,
+  ): Promise<ScheduledSendAcceptedResponse>;
   endStream(
     streamKey: string,
     request?: LiveStreamDeleteSendRequest,
     initOverrides?: LiveInitOverrides,
-  ) {
+  ): Promise<LiveActivityStreamDeleteResponse>;
+  endStream(
+    streamKey: string,
+    request?: LiveStreamDeleteSendRequest,
+    initOverrides?: LiveInitOverrides,
+  ): Promise<LiveActivityStreamDeleteResponse | ScheduledSendAcceptedResponse> {
     if (request) {
       return this.api.endLiveActivityStream(
         {
           streamKey,
-          liveActivityStreamDeleteRequest: request as StreamDeleteRequestBody,
+          liveActivityStreamDeleteRequest: withScheduleTiming(request) as StreamDeleteRequestBody,
         },
         initOverrides,
-      );
+      ) as Promise<LiveActivityStreamDeleteResponse | ScheduledSendAcceptedResponse>;
     }
 
     return this.api.endLiveActivityStream({ streamKey }, initOverrides);
@@ -494,6 +584,54 @@ export class DevicesResource {
   }
 }
 
+export class ScheduledResource {
+  private readonly api: SchedulingApi;
+
+  constructor(api: SchedulingApi) {
+    this.api = api;
+  }
+
+  /**
+   * Lists the Push Notifications and Live Activity updates you scheduled with send_at or send_in_seconds.
+   * Filter by status "scheduled" to see what is still waiting.
+   */
+  list(options: ScheduledListOptions = {}, initOverrides?: ScheduledInitOverrides) {
+    return this.api.listScheduledSends(
+      compactObject({
+        status: options.status,
+        kind: options.kind,
+        streamKey: options.streamKey,
+        limit: options.limit,
+        offset: options.offset,
+      }) as ScheduledListParameters,
+      initOverrides,
+    );
+  }
+
+  /** Returns one scheduled send with its status and, after it goes out, its result. */
+  get(scheduleId: string, initOverrides?: ScheduledInitOverrides) {
+    return this.api.getScheduledSend({ scheduleId }, initOverrides);
+  }
+
+  /** Cancels a scheduled send before it goes out. */
+  cancel(scheduleId: string, initOverrides?: ScheduledInitOverrides) {
+    return this.api.cancelScheduledSend({ scheduleId }, initOverrides);
+  }
+
+  // Generated-style aliases.
+  listScheduledSends(...args: Parameters<SchedulingApi["listScheduledSends"]>) {
+    return this.api.listScheduledSends(...args);
+  }
+
+  getScheduledSend(...args: Parameters<SchedulingApi["getScheduledSend"]>) {
+    return this.api.getScheduledSend(...args);
+  }
+
+  cancelScheduledSend(...args: Parameters<SchedulingApi["cancelScheduledSend"]>) {
+    return this.api.cancelScheduledSend(...args);
+  }
+}
+
 export class ActivitySmith {
   public static readonly liveActivityTypes = LiveActivityTypes;
   public static readonly contentState = contentState;
@@ -510,6 +648,7 @@ export class ActivitySmith {
   public readonly liveActivities: LiveActivitiesResource;
   public readonly metrics: MetricsResource;
   public readonly devices: DevicesResource;
+  public readonly scheduled: ScheduledResource;
   private readonly appIconBadgesApi: AppIconBadgesApi;
 
   constructor(opts: ActivitySmithOptions) {
@@ -529,6 +668,7 @@ export class ActivitySmith {
     this.liveActivities = new LiveActivitiesResource(new LiveActivitiesApi(config));
     this.metrics = new MetricsResource(new MetricsApi(config));
     this.devices = new DevicesResource(new DevicesApi(config));
+    this.scheduled = new ScheduledResource(new SchedulingApi(config));
     this.appIconBadgesApi = new AppIconBadgesApi(config);
   }
 
