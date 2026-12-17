@@ -741,6 +741,81 @@ Pass `0` to clear the badge.
 await activitysmith.badgeCount(0);
 ```
 
+## Scheduling
+
+Send a Push Notification or a Live Activity update later instead of right now. ActivitySmith stores the request and sends it at the time you pick, so your script can exit right after it schedules. See [Scheduling](https://activitysmith.com/docs/scheduling) for how scheduled sends work.
+
+### Schedule a Push Notification
+
+Add `send_in_seconds` to send it after a delay:
+
+```js
+const scheduled = await activitysmith.notifications.send({
+  title: "Standup in 5 minutes",
+  send_in_seconds: 300,
+});
+
+console.log(scheduled.schedule_id);
+```
+
+Nothing is sent yet. The result is the scheduled send. Keep its `schedule_id` to check on it or cancel it.
+
+To send at an exact time, pass `send_at` instead, as a `Date` or an ISO 8601 time with a time zone. Choose a time up to 30 days ahead. Send `send_at` or `send_in_seconds`, not both.
+
+```js
+await activitysmith.notifications.send({
+  title: "Your trial ends tomorrow",
+  send_at: new Date("2027-01-05T09:00:00Z"),
+});
+```
+
+### Schedule Live Activity Updates
+
+`stream` and `endStream` take the same fields. This starts a 15-minute timer in one minute and ends it 16 minutes from now:
+
+```js
+await activitysmith.liveActivities.stream("standup-timer", {
+  content_state: {
+    title: "Standup",
+    type: "timer",
+    duration_seconds: 900,
+  },
+  send_in_seconds: 60,
+});
+
+await activitysmith.liveActivities.endStream("standup-timer", {
+  send_in_seconds: 960,
+});
+```
+
+Updates to the same stream go out in order of their send times.
+
+### List and Cancel Scheduled Sends
+
+List what is still waiting:
+
+```js
+const { scheduled } = await activitysmith.scheduled.list({ status: "scheduled" });
+
+for (const send of scheduled) {
+  console.log(send.schedule_id, send.kind, send.send_at);
+}
+```
+
+Cancel a scheduled send before it goes out:
+
+```js
+await activitysmith.scheduled.cancel("sch_4f2a9c1e7b3d5a8e6c0f1b2d");
+```
+
+After it goes out, `get` shows the result, such as the `notification_id` it created:
+
+```js
+const send = await activitysmith.scheduled.get("sch_4f2a9c1e7b3d5a8e6c0f1b2d");
+
+console.log(send.status, send.result);
+```
+
 ## Metadata
 
 Metadata adds extra information to Push Notification and Live Activity details in ActivitySmith. It does not appear in the notification or Live Activity on your device.
