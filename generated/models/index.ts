@@ -580,7 +580,7 @@ export interface ContentStateEnd {
      */
     step_color?: ContentStateEndStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof ContentStateEnd
      */
@@ -780,7 +780,7 @@ export interface ContentStateStart {
      */
     step_color?: ContentStateStartStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof ContentStateStart
      */
@@ -974,7 +974,7 @@ export interface ContentStateUpdate {
      */
     step_color?: ContentStateUpdateStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof ContentStateUpdate
      */
@@ -1519,6 +1519,18 @@ export interface LiveActivityStreamDeleteRequest {
      * @memberof LiveActivityStreamDeleteRequest
      */
     sound?: string;
+    /**
+     * End the stream later, at this time: ISO 8601 with a time zone, such as `2027-01-05T09:00:00Z`, up to 30 days ahead. The response is then `202` with a `schedule_id`, and nothing happens until that time. Send `send_at` or `send_in_seconds`, not both.
+     * @type {string}
+     * @memberof LiveActivityStreamDeleteRequest
+     */
+    send_at?: string;
+    /**
+     * End the stream later, after this many seconds, up to 30 days. Use it when you do not know the current time. The response is then `202` with a `schedule_id`, and nothing happens until that time.
+     * @type {number}
+     * @memberof LiveActivityStreamDeleteRequest
+     */
+    send_in_seconds?: number;
 }
 /**
  * Returned after a managed stream is ended and removed.
@@ -1628,7 +1640,7 @@ export interface LiveActivityStreamPutResponse {
      */
     success: boolean;
     /**
-     * 
+     * `paused` means the stream is paused: the update shows nothing, and resuming the stream shows the newest one.
      * @type {string}
      * @memberof LiveActivityStreamPutResponse
      */
@@ -1798,6 +1810,18 @@ export interface LiveActivityStreamRequest {
      * @memberof LiveActivityStreamRequest
      */
     relevance_score?: number;
+    /**
+     * Apply this update later, at this time: ISO 8601 with a time zone, such as `2027-01-05T09:00:00Z`, up to 30 days ahead. The response is then `202` with a `schedule_id`, and nothing happens until that time. Send `send_at` or `send_in_seconds`, not both.
+     * @type {string}
+     * @memberof LiveActivityStreamRequest
+     */
+    send_at?: string;
+    /**
+     * Apply this update later, after this many seconds, up to 30 days. Use it when you do not know the current time. The response is then `202` with a `schedule_id`, and nothing happens until that time.
+     * @type {number}
+     * @memberof LiveActivityStreamRequest
+     */
+    send_in_seconds?: number;
 }
 /**
  * Update an existing Live Activity by activity_id.
@@ -2201,7 +2225,7 @@ export interface NoRecipientsError {
      */
     error: string;
     /**
-     * Machine-readable reason. no_paired_devices: the account has no active paired iOS devices; pair an iPhone with the ActivitySmith app. no_recipients_found: devices are paired, but none matched the targeted channels. Treat unknown values as a generic no-delivery error.
+     * Machine-readable reason. no_paired_devices: the account has no active paired iOS devices; pair an iPhone with the ActivitySmith app. no_recipients_found: devices are paired, but none matched the targeted channels. live_activity_token_missing: Live Activity requests only; a device is paired, but it can't start Live Activities until the ActivitySmith app is opened on it. scheduled_send_limit_reached: the request names `send_at` or `send_in_seconds`, but the account already has 500 scheduled sends waiting; cancel some or wait. Treat unknown values as a generic no-delivery error.
      * @type {string}
      * @memberof NoRecipientsError
      */
@@ -2544,6 +2568,18 @@ export interface PushNotificationRequest {
      * @memberof PushNotificationRequest
      */
     tags?: Array<string>;
+    /**
+     * Send the Push Notification later, at this time: ISO 8601 with a time zone, such as `2027-01-05T09:00:00Z`, up to 30 days ahead. The response is then `202` with a `schedule_id`, and nothing happens until that time. Send `send_at` or `send_in_seconds`, not both.
+     * @type {string}
+     * @memberof PushNotificationRequest
+     */
+    send_at?: string;
+    /**
+     * Send the Push Notification later, after this many seconds, up to 30 days. Use it when you do not know the current time. The response is then `202` with a `schedule_id`, and nothing happens until that time.
+     * @type {number}
+     * @memberof PushNotificationRequest
+     */
+    send_in_seconds?: number;
 }
 /**
  * Apple APNs acceptance result. Acceptance does not confirm device delivery or presentation. Alerts remain eligible for APNs delivery retries for 24 hours; device settings and APNs storage policies still apply.
@@ -2671,6 +2707,462 @@ export const RateLimitErrorCodeEnum = {
 export type RateLimitErrorCodeEnum = typeof RateLimitErrorCodeEnum[keyof typeof RateLimitErrorCodeEnum];
 
 /**
+ * A Push Notification or Live Activity stream update sent later with `send_at` or `send_in_seconds`.
+ * @export
+ * @interface ScheduledSend
+ */
+export interface ScheduledSend {
+    /**
+     * ID of the scheduled send. Use it to read or cancel it.
+     * @type {string}
+     * @memberof ScheduledSend
+     */
+    schedule_id: string;
+    /**
+     * What it sends: a Push Notification, a Live Activity stream update (`PUT /live-activity/stream/{stream_key}`), or a stream end (`DELETE /live-activity/stream/{stream_key}`).
+     * @type {string}
+     * @memberof ScheduledSend
+     */
+    kind: ScheduledSendKindEnum;
+    /**
+     * `scheduled` is waiting, `sending` is running now, `sent` went through, `failed` did not go through, and `cancelled` was stopped before it ran.
+     * @type {string}
+     * @memberof ScheduledSend
+     */
+    status: ScheduledSendStatusEnum;
+    /**
+     * Why it failed or was cancelled, such as `cancelled_by_request`, `api_key_deleted`, or the `code` the send returned. Null otherwise.
+     * @type {string}
+     * @memberof ScheduledSend
+     */
+    status_reason: string | null;
+    /**
+     * When it is sent. Sends go out within a few seconds of this time.
+     * @type {string}
+     * @memberof ScheduledSend
+     */
+    send_at: string;
+    /**
+     * The Live Activity stream key, or null for Push Notifications.
+     * @type {string}
+     * @memberof ScheduledSend
+     */
+    stream_key: string | null;
+    /**
+     * The request body it sends, without `send_at` and `send_in_seconds`.
+     * @type {object}
+     * @memberof ScheduledSend
+     */
+    request: object;
+    /**
+     * Null until it runs. Then `http_status` and the main fields of the send response, such as `notification_id`, `activity_id`, `devices_notified`, `code`, and `message`.
+     * @type {object}
+     * @memberof ScheduledSend
+     */
+    result: object | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ScheduledSend
+     */
+    created_at: string;
+    /**
+     * When it was sent, failed, or was cancelled.
+     * @type {string}
+     * @memberof ScheduledSend
+     */
+    finished_at: string | null;
+}
+
+
+/**
+ * @export
+ */
+export const ScheduledSendKindEnum = {
+    PushNotification: 'push_notification',
+    LiveActivityStreamSet: 'live_activity_stream_set',
+    LiveActivityStreamEnd: 'live_activity_stream_end'
+} as const;
+export type ScheduledSendKindEnum = typeof ScheduledSendKindEnum[keyof typeof ScheduledSendKindEnum];
+
+/**
+ * @export
+ */
+export const ScheduledSendStatusEnum = {
+    Scheduled: 'scheduled',
+    Sending: 'sending',
+    Sent: 'sent',
+    Failed: 'failed',
+    Cancelled: 'cancelled'
+} as const;
+export type ScheduledSendStatusEnum = typeof ScheduledSendStatusEnum[keyof typeof ScheduledSendStatusEnum];
+
+/**
+ * Returned with `202` when a request names `send_at` or `send_in_seconds`. Nothing is sent yet.
+ * @export
+ * @interface ScheduledSendAcceptedResponse
+ */
+export interface ScheduledSendAcceptedResponse {
+    /**
+     * 
+     * @type {boolean}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    success: boolean;
+    /**
+     * Always true. The request was stored and is sent at `send_at`.
+     * @type {boolean}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    scheduled: boolean;
+    /**
+     * ID of the scheduled send. Use it to read or cancel it.
+     * @type {string}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    schedule_id: string;
+    /**
+     * What it sends: a Push Notification, a Live Activity stream update (`PUT /live-activity/stream/{stream_key}`), or a stream end (`DELETE /live-activity/stream/{stream_key}`).
+     * @type {string}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    kind: ScheduledSendAcceptedResponseKindEnum;
+    /**
+     * `scheduled` is waiting, `sending` is running now, `sent` went through, `failed` did not go through, and `cancelled` was stopped before it ran.
+     * @type {string}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    status: ScheduledSendAcceptedResponseStatusEnum;
+    /**
+     * Why it failed or was cancelled, such as `cancelled_by_request`, `api_key_deleted`, or the `code` the send returned. Null otherwise.
+     * @type {string}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    status_reason: string | null;
+    /**
+     * When it is sent. Sends go out within a few seconds of this time.
+     * @type {string}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    send_at: string;
+    /**
+     * The Live Activity stream key, or null for Push Notifications.
+     * @type {string}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    stream_key: string | null;
+    /**
+     * The request body it sends, without `send_at` and `send_in_seconds`.
+     * @type {object}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    request: object;
+    /**
+     * Null until it runs. Then `http_status` and the main fields of the send response, such as `notification_id`, `activity_id`, `devices_notified`, `code`, and `message`.
+     * @type {object}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    result: object | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    created_at: string;
+    /**
+     * When it was sent, failed, or was cancelled.
+     * @type {string}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    finished_at: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ScheduledSendAcceptedResponse
+     */
+    message: string;
+}
+
+
+/**
+ * @export
+ */
+export const ScheduledSendAcceptedResponseKindEnum = {
+    PushNotification: 'push_notification',
+    LiveActivityStreamSet: 'live_activity_stream_set',
+    LiveActivityStreamEnd: 'live_activity_stream_end'
+} as const;
+export type ScheduledSendAcceptedResponseKindEnum = typeof ScheduledSendAcceptedResponseKindEnum[keyof typeof ScheduledSendAcceptedResponseKindEnum];
+
+/**
+ * @export
+ */
+export const ScheduledSendAcceptedResponseStatusEnum = {
+    Scheduled: 'scheduled',
+    Sending: 'sending',
+    Sent: 'sent',
+    Failed: 'failed',
+    Cancelled: 'cancelled'
+} as const;
+export type ScheduledSendAcceptedResponseStatusEnum = typeof ScheduledSendAcceptedResponseStatusEnum[keyof typeof ScheduledSendAcceptedResponseStatusEnum];
+
+/**
+ * 
+ * @export
+ * @interface ScheduledSendCancelResponse
+ */
+export interface ScheduledSendCancelResponse {
+    /**
+     * 
+     * @type {boolean}
+     * @memberof ScheduledSendCancelResponse
+     */
+    success: boolean;
+    /**
+     * ID of the scheduled send. Use it to read or cancel it.
+     * @type {string}
+     * @memberof ScheduledSendCancelResponse
+     */
+    schedule_id: string;
+    /**
+     * What it sends: a Push Notification, a Live Activity stream update (`PUT /live-activity/stream/{stream_key}`), or a stream end (`DELETE /live-activity/stream/{stream_key}`).
+     * @type {string}
+     * @memberof ScheduledSendCancelResponse
+     */
+    kind: ScheduledSendCancelResponseKindEnum;
+    /**
+     * `scheduled` is waiting, `sending` is running now, `sent` went through, `failed` did not go through, and `cancelled` was stopped before it ran.
+     * @type {string}
+     * @memberof ScheduledSendCancelResponse
+     */
+    status: ScheduledSendCancelResponseStatusEnum;
+    /**
+     * Why it failed or was cancelled, such as `cancelled_by_request`, `api_key_deleted`, or the `code` the send returned. Null otherwise.
+     * @type {string}
+     * @memberof ScheduledSendCancelResponse
+     */
+    status_reason: string | null;
+    /**
+     * When it is sent. Sends go out within a few seconds of this time.
+     * @type {string}
+     * @memberof ScheduledSendCancelResponse
+     */
+    send_at: string;
+    /**
+     * The Live Activity stream key, or null for Push Notifications.
+     * @type {string}
+     * @memberof ScheduledSendCancelResponse
+     */
+    stream_key: string | null;
+    /**
+     * The request body it sends, without `send_at` and `send_in_seconds`.
+     * @type {object}
+     * @memberof ScheduledSendCancelResponse
+     */
+    request: object;
+    /**
+     * Null until it runs. Then `http_status` and the main fields of the send response, such as `notification_id`, `activity_id`, `devices_notified`, `code`, and `message`.
+     * @type {object}
+     * @memberof ScheduledSendCancelResponse
+     */
+    result: object | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ScheduledSendCancelResponse
+     */
+    created_at: string;
+    /**
+     * When it was sent, failed, or was cancelled.
+     * @type {string}
+     * @memberof ScheduledSendCancelResponse
+     */
+    finished_at: string | null;
+}
+
+
+/**
+ * @export
+ */
+export const ScheduledSendCancelResponseKindEnum = {
+    PushNotification: 'push_notification',
+    LiveActivityStreamSet: 'live_activity_stream_set',
+    LiveActivityStreamEnd: 'live_activity_stream_end'
+} as const;
+export type ScheduledSendCancelResponseKindEnum = typeof ScheduledSendCancelResponseKindEnum[keyof typeof ScheduledSendCancelResponseKindEnum];
+
+/**
+ * @export
+ */
+export const ScheduledSendCancelResponseStatusEnum = {
+    Scheduled: 'scheduled',
+    Sending: 'sending',
+    Sent: 'sent',
+    Failed: 'failed',
+    Cancelled: 'cancelled'
+} as const;
+export type ScheduledSendCancelResponseStatusEnum = typeof ScheduledSendCancelResponseStatusEnum[keyof typeof ScheduledSendCancelResponseStatusEnum];
+
+/**
+ * 
+ * @export
+ * @interface ScheduledSendDetailResponse
+ */
+export interface ScheduledSendDetailResponse {
+    /**
+     * ID of the scheduled send. Use it to read or cancel it.
+     * @type {string}
+     * @memberof ScheduledSendDetailResponse
+     */
+    schedule_id: string;
+    /**
+     * What it sends: a Push Notification, a Live Activity stream update (`PUT /live-activity/stream/{stream_key}`), or a stream end (`DELETE /live-activity/stream/{stream_key}`).
+     * @type {string}
+     * @memberof ScheduledSendDetailResponse
+     */
+    kind: ScheduledSendDetailResponseKindEnum;
+    /**
+     * `scheduled` is waiting, `sending` is running now, `sent` went through, `failed` did not go through, and `cancelled` was stopped before it ran.
+     * @type {string}
+     * @memberof ScheduledSendDetailResponse
+     */
+    status: ScheduledSendDetailResponseStatusEnum;
+    /**
+     * Why it failed or was cancelled, such as `cancelled_by_request`, `api_key_deleted`, or the `code` the send returned. Null otherwise.
+     * @type {string}
+     * @memberof ScheduledSendDetailResponse
+     */
+    status_reason: string | null;
+    /**
+     * When it is sent. Sends go out within a few seconds of this time.
+     * @type {string}
+     * @memberof ScheduledSendDetailResponse
+     */
+    send_at: string;
+    /**
+     * The Live Activity stream key, or null for Push Notifications.
+     * @type {string}
+     * @memberof ScheduledSendDetailResponse
+     */
+    stream_key: string | null;
+    /**
+     * The request body it sends, without `send_at` and `send_in_seconds`.
+     * @type {object}
+     * @memberof ScheduledSendDetailResponse
+     */
+    request: object;
+    /**
+     * Null until it runs. Then `http_status` and the main fields of the send response, such as `notification_id`, `activity_id`, `devices_notified`, `code`, and `message`.
+     * @type {object}
+     * @memberof ScheduledSendDetailResponse
+     */
+    result: object | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof ScheduledSendDetailResponse
+     */
+    created_at: string;
+    /**
+     * When it was sent, failed, or was cancelled.
+     * @type {string}
+     * @memberof ScheduledSendDetailResponse
+     */
+    finished_at: string | null;
+    /**
+     * The current time on the server.
+     * @type {string}
+     * @memberof ScheduledSendDetailResponse
+     */
+    server_time: string;
+}
+
+
+/**
+ * @export
+ */
+export const ScheduledSendDetailResponseKindEnum = {
+    PushNotification: 'push_notification',
+    LiveActivityStreamSet: 'live_activity_stream_set',
+    LiveActivityStreamEnd: 'live_activity_stream_end'
+} as const;
+export type ScheduledSendDetailResponseKindEnum = typeof ScheduledSendDetailResponseKindEnum[keyof typeof ScheduledSendDetailResponseKindEnum];
+
+/**
+ * @export
+ */
+export const ScheduledSendDetailResponseStatusEnum = {
+    Scheduled: 'scheduled',
+    Sending: 'sending',
+    Sent: 'sent',
+    Failed: 'failed',
+    Cancelled: 'cancelled'
+} as const;
+export type ScheduledSendDetailResponseStatusEnum = typeof ScheduledSendDetailResponseStatusEnum[keyof typeof ScheduledSendDetailResponseStatusEnum];
+
+/**
+ * 
+ * @export
+ * @interface ScheduledSendListResponse
+ */
+export interface ScheduledSendListResponse {
+    /**
+     * 
+     * @type {Array<ScheduledSend>}
+     * @memberof ScheduledSendListResponse
+     */
+    scheduled: Array<ScheduledSend>;
+    /**
+     * 
+     * @type {ScheduledSendListResponseMeta}
+     * @memberof ScheduledSendListResponse
+     */
+    meta: ScheduledSendListResponseMeta;
+    /**
+     * The current time on the server.
+     * @type {string}
+     * @memberof ScheduledSendListResponse
+     */
+    server_time: string;
+}
+/**
+ * 
+ * @export
+ * @interface ScheduledSendListResponseMeta
+ */
+export interface ScheduledSendListResponseMeta {
+    /**
+     * Scheduled sends matching the filters.
+     * @type {number}
+     * @memberof ScheduledSendListResponseMeta
+     */
+    total: number;
+    /**
+     * 
+     * @type {number}
+     * @memberof ScheduledSendListResponseMeta
+     */
+    limit: number;
+    /**
+     * 
+     * @type {number}
+     * @memberof ScheduledSendListResponseMeta
+     */
+    offset: number;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof ScheduledSendListResponseMeta
+     */
+    has_more: boolean;
+    /**
+     * Offset for the next page, or null on the last page.
+     * @type {number}
+     * @memberof ScheduledSendListResponseMeta
+     */
+    next_offset: number | null;
+}
+/**
  * @type SendPushNotification429Response
  * 
  * @export
@@ -2773,7 +3265,7 @@ export interface StreamContentState {
      */
     step_color?: StreamContentStateStepColorEnum;
     /**
-     * Optional. Colors for completed steps. When used with segmented_progress, the array length should match current_step.
+     * Optional. Colors for completed steps. With segmented_progress, send at least current_step colors and at most number_of_steps. Only the first current_step colors are shown.
      * @type {Array<string>}
      * @memberof StreamContentState
      */
