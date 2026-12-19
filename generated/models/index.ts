@@ -459,7 +459,7 @@ export interface BillingBlockedErrorTrialPeriod {
     ends_at: string;
 }
 /**
- * 
+ * Who gets the delivery. Send channels, or on a Push Notification send, users. Omit target to reach every device the API key allows.
  * @export
  * @interface ChannelTarget
  */
@@ -469,7 +469,13 @@ export interface ChannelTarget {
      * @type {Array<string>}
      * @memberof ChannelTarget
      */
-    channels: Array<string>;
+    channels?: Array<string>;
+    /**
+     * Emails of team members on the account. Only their devices get the Push Notification. Supported only by POST /push-notification; every other request returns 400. Cannot be combined with channels. An email that belongs to no team member returns 400 with invalid_users. A channel-scoped API key reaches a named team member only on devices in its assigned channels.
+     * @type {Array<string>}
+     * @memberof ChannelTarget
+     */
+    users?: Array<string>;
 }
 /**
  * End payload requires title. For segmented_progress include current_step and optionally number_of_steps. For progress include percentage or value with upper_limit. For metrics and stats include a non-empty metrics array. For value include a string or number in value; strings preserve currency, units, and other formatting. For alert include message. For timer, omit duration_seconds to preserve and freeze the latest timer state. Optional icon is supported by all Live Activity types. Optional badge is supported by alert, progress, segmented_progress, and value. Type is optional when ending an existing activity. You can send an updated number_of_steps here if the workflow changed after start.
