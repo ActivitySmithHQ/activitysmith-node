@@ -13,7 +13,7 @@ npm install activitysmith
 ## Quickstart
 
 1. [Create an API key](https://activitysmith.com/app/keys)
-2. Set `ACTIVITYSMITH_API_KEY` or pass `apiKey` when creating the client.
+2. Pass the API key as `apiKey` when you create the client.
 
 ```js
 import ActivitySmith from "activitysmith";
