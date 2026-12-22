@@ -63,11 +63,43 @@ describe("team member targeting", () => {
     );
   });
 
-  it("drops an empty users list, like an empty channels list", async () => {
+  it.each([
+    ["shortcut", { users: [] }],
+    ["explicit target", { target: { users: [] } }],
+    ["shortcut with an explicit target", { users: [], target: {} }],
+  ])("rejects an empty users list (%s) before sending", (_label, audience) => {
     const sendSpy = spyOnSend();
     const activitysmith = new ActivitySmith({ apiKey: "test" });
 
-    await activitysmith.notifications.send({ title: "Build Failed", users: [] });
+    expect(() => activitysmith.notifications.send({ title: "Build Failed", ...audience })).toThrow(
+      "ActivitySmith: users must contain at least one email",
+    );
+    expect(sendSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty target.users in the generated-style aliases", () => {
+    const sendSpy = spyOnSend();
+    const rawSpy = vi
+      .spyOn(generated.PushNotificationsApi.prototype, "sendPushNotificationRaw")
+      .mockResolvedValue({});
+    const activitysmith = new ActivitySmith({ apiKey: "test" });
+    const requestParameters = { pushNotificationRequest: { title: "x", target: { users: [] } } };
+
+    expect(() => activitysmith.notifications.sendPushNotification(requestParameters)).toThrow(
+      "ActivitySmith: users must contain at least one email",
+    );
+    expect(() => activitysmith.notifications.sendPushNotificationRaw(requestParameters)).toThrow(
+      "ActivitySmith: users must contain at least one email",
+    );
+    expect(sendSpy).not.toHaveBeenCalled();
+    expect(rawSpy).not.toHaveBeenCalled();
+  });
+
+  it("still drops an empty channels list", async () => {
+    const sendSpy = spyOnSend();
+    const activitysmith = new ActivitySmith({ apiKey: "test" });
+
+    await activitysmith.notifications.send({ title: "Build Failed", channels: [] });
 
     expect(sendSpy).toHaveBeenCalledWith({ pushNotificationRequest: { title: "Build Failed" } }, undefined);
   });

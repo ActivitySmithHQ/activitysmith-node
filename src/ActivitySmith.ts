@@ -196,6 +196,10 @@ function withTargetUsers<T extends object>(request: T & { target?: object; users
   } as T;
 }
 
+function isEmptyList(list: unknown): boolean {
+  return Array.isArray(list) && list.length === 0;
+}
+
 function hasEntries(list: unknown): boolean {
   return Array.isArray(list) && list.length > 0;
 }
@@ -206,6 +210,10 @@ function assertSingleAudience(request: {
   target?: { channels?: unknown; users?: unknown } | null;
 }) {
   const target = request.target ?? undefined;
+  // An empty users list would otherwise reach the whole account, so it is never dropped.
+  if (isEmptyList(request.users) || isEmptyList(target?.users)) {
+    throw new Error("ActivitySmith: users must contain at least one email");
+  }
   const hasChannels = hasEntries(request.channels) || hasEntries(target?.channels);
   const hasUsers = hasEntries(request.users) || hasEntries(target?.users);
   if (hasChannels && hasUsers) {
