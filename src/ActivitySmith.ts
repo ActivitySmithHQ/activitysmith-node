@@ -17,7 +17,7 @@ import type {
   ScheduledSendAcceptedResponse,
 } from "../generated/index";
 
-const SDK_VERSION = "1.19.0";
+const SDK_VERSION = "1.20.0";
 const SDK_HEADER_NAME = "X-ActivitySmith-SDK";
 const DEFAULT_SDK_NAME = "node";
 const SDK_HEADER_VALUE = `${DEFAULT_SDK_NAME}-v${SDK_VERSION}`;
@@ -62,7 +62,12 @@ type DeviceListParameters = NonNullable<Parameters<DevicesApi["listAccountDevice
 type DeviceListInitOverrides = Parameters<DevicesApi["listAccountDevices"]>[1];
 type AppIconBadgeInitOverrides = Parameters<AppIconBadgesApi["updateAppIconBadgeCount"]>[1];
 type ChannelTargetInput = { channels?: string[] };
-type PushSendRequest = Omit<PushRequestBody, "send_at"> & { channels?: string[]; send_at?: string | Date };
+type PushSendRequest = Omit<PushRequestBody, "send_at"> & {
+  channels?: string[];
+  /** Emails of team members on the account. Only their devices get the Push Notification. Cannot be combined with channels. */
+  users?: string[];
+  send_at?: string | Date;
+};
 
 /** Send later instead of now: `send_at` (a time with a time zone, or a Date) or `send_in_seconds`, not both. */
 export type ScheduleTiming =
@@ -179,6 +184,47 @@ function withTargetChannels<T extends object>(
   } as T;
 }
 
+function withTargetUsers<T extends object>(request: T & { target?: object; users?: string[] }): T {
+  const { users, ...rest } = request;
+  if (!users || users.length === 0 || request.target) {
+    return rest as T;
+  }
+
+  return {
+    ...rest,
+    target: { users },
+  } as T;
+}
+
+function isEmptyList(list: unknown): boolean {
+  return Array.isArray(list) && list.length === 0;
+}
+
+function hasEntries(list: unknown): boolean {
+  return Array.isArray(list) && list.length > 0;
+}
+
+function assertSingleAudience(request: {
+  channels?: unknown;
+  users?: unknown;
+  target?: { channels?: unknown; users?: unknown } | null;
+}) {
+  const target = request.target ?? undefined;
+  // An empty users list would otherwise reach the whole account, so it is never dropped.
+  if (isEmptyList(request.users) || isEmptyList(target?.users)) {
+    throw new Error("ActivitySmith: users must contain at least one email");
+  }
+  const hasChannels = hasEntries(request.channels) || hasEntries(target?.channels);
+  const hasUsers = hasEntries(request.users) || hasEntries(target?.users);
+  if (hasChannels && hasUsers) {
+    throw new Error("ActivitySmith: send either channels or users, not both");
+  }
+  // A users shortcut next to an explicit target would be ignored, so refuse it instead.
+  if (request.users !== undefined && target !== undefined) {
+    throw new Error("ActivitySmith: pass users either as users or inside target, not both");
+  }
+}
+
 function compactObject<T extends Record<string, unknown>>(value: T): T {
   return Object.fromEntries(
     Object.entries(value).filter(([, entryValue]) => entryValue !== undefined),
@@ -239,7 +285,13 @@ function hasActionsValue(actions: unknown): boolean {
 
 const PUSH_INTERRUPTION_LEVELS: readonly string[] = Object.values(PushInterruptionLevel);
 
-function assertValidPushRequest(request: { media?: unknown; actions?: unknown; interruption_level?: unknown }) {
+function assertValidPushRequest(request: {
+  media?: unknown;
+  actions?: unknown;
+  interruption_level?: unknown;
+  target?: { channels?: unknown; users?: unknown } | null;
+}) {
+  assertSingleAudience(request);
   if (request.interruption_level !== undefined && !PUSH_INTERRUPTION_LEVELS.includes(request.interruption_level as string)) {
     throw new Error("ActivitySmith: interruption_level must be passive, active, or time-sensitive");
   }
@@ -295,6 +347,8 @@ export class NotificationsResource {
   /**
    * Sends a Push Notification. With send_at or send_in_seconds it is scheduled instead:
    * the result is the scheduled send, with its schedule_id, and nothing is sent yet.
+   * Pass users (team member emails) to send it only to those people, or channels to send it
+   * only to those channels; not both.
    */
   send(request: Scheduled<PushSendRequest>, initOverrides?: SendInitOverrides): Promise<ScheduledSendAcceptedResponse>;
   send(request: PushSendRequest, initOverrides?: SendInitOverrides): Promise<PushNotificationResponse>;
@@ -302,7 +356,8 @@ export class NotificationsResource {
     request: PushSendRequest,
     initOverrides?: SendInitOverrides,
   ): Promise<PushNotificationResponse | ScheduledSendAcceptedResponse> {
-    const normalized = withScheduleTiming(withTargetChannels(request)) as PushRequestBody;
+    assertSingleAudience(request);
+    const normalized = withScheduleTiming(withTargetUsers(withTargetChannels(request))) as PushRequestBody;
     assertValidPushRequest(normalized);
 
     // A scheduled request returns 202 with the scheduled send; the generated client passes its JSON through.
