@@ -219,6 +219,10 @@ function assertSingleAudience(request: {
   if (hasChannels && hasUsers) {
     throw new Error("ActivitySmith: send either channels or users, not both");
   }
+  // A users shortcut next to an explicit target would be ignored, so refuse it instead.
+  if (request.users !== undefined && target !== undefined) {
+    throw new Error("ActivitySmith: pass users either as users or inside target, not both");
+  }
 }
 
 function compactObject<T extends Record<string, unknown>>(value: T): T {

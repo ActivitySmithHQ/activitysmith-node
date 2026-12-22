@@ -77,6 +77,20 @@ describe("team member targeting", () => {
     expect(sendSpy).not.toHaveBeenCalled();
   });
 
+  it("rejects the users shortcut next to an explicit target before sending", () => {
+    const sendSpy = spyOnSend();
+    const activitysmith = new ActivitySmith({ apiKey: "test" });
+
+    expect(() =>
+      activitysmith.notifications.send({
+        title: "Build Failed",
+        users: ["alex@example.com"],
+        target: { users: ["sam@example.com"] },
+      }),
+    ).toThrow("ActivitySmith: pass users either as users or inside target, not both");
+    expect(sendSpy).not.toHaveBeenCalled();
+  });
+
   it("rejects an empty target.users in the generated-style aliases", () => {
     const sendSpy = spyOnSend();
     const rawSpy = vi
